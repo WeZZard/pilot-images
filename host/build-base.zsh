@@ -219,6 +219,22 @@ if [[ "$LINE_KIND" == linux && ( "$ONLY_PHASE" == 45 || ( -z "$ONLY_PHASE" && ( 
   vscp_retry "$IP" "$SCRIPT_DIR/capture-package.py" /tmp/payload/capture-package.py || die "capture verifier staging failed"
 fi
 
+# AutoRefineMacRecorder (phase 59): the archive guest/auto-refine-mac-recorder.lock.json
+# pins for darwin-arm64, or AUTO_REFINE_RECORDER_ARCHIVE, an identical offline copy.
+# The guest verifies SHA-256, executable SHA-256, codesign, and Gatekeeper before installing.
+if [[ -f "$LINE_DIR/guest/auto-refine-mac-recorder.lock.json" ]] && [[ "$ONLY_PHASE" == 59 || ( -z "$ONLY_PHASE" && ( -z "$FROM_PHASE" || 10#$FROM_PHASE -le 59 ) ) ]]; then
+  typeset -a recorder_args
+  GUEST_UNAME=$(vssh_retry "$IP" 'uname -sm') || die "AutoRefineMacRecorder staging: cannot read the guest platform"
+  recorder_args=(fetch --lock "$LINE_DIR/guest/auto-refine-mac-recorder.lock.json" --uname "$GUEST_UNAME" --output "$LOG_DIR/auto-refine-mac-recorder.zip")
+  [[ -z "${AUTO_REFINE_RECORDER_ARCHIVE:-}" ]] || recorder_args+=(--archive "$AUTO_REFINE_RECORDER_ARCHIVE")
+  python3 "$SCRIPT_DIR/auto-refine-recorder-package.py" "${recorder_args[@]}" > "$LOG_DIR/auto-refine-mac-recorder-package.json" || die "AutoRefineMacRecorder package verification failed"
+  AUTO_REFINE_RECORDER_SHA256=$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["sha256"])' "$LOG_DIR/auto-refine-mac-recorder-package.json")
+  print -r -- "$AUTO_REFINE_RECORDER_SHA256" > "$LOG_DIR/auto-refine-mac-recorder.sha256"
+  vscp_retry "$IP" "$LOG_DIR/auto-refine-mac-recorder.zip" /tmp/payload/auto-refine-mac-recorder.zip || die "AutoRefineMacRecorder archive staging failed"
+  vscp_retry "$IP" "$LOG_DIR/auto-refine-mac-recorder.sha256" /tmp/payload/auto-refine-mac-recorder.sha256 || die "AutoRefineMacRecorder SHA-256 staging failed"
+  vscp_retry "$IP" "$LOG_DIR/auto-refine-mac-recorder-package.json" /tmp/payload/auto-refine-mac-recorder-package.json || die "AutoRefineMacRecorder package record staging failed"
+fi
+
 # The relay agent (phase 62): the archive guest/relay-agent.lock.json pins for
 # the guest's platform, or RELAY_AGENT_ARCHIVE, a local build that must match
 # the pin once one exists (docs/relay-agent.md RA-I1). The guest checks the
@@ -297,7 +313,7 @@ done
 # the headless TCC grants (phases 60 and 65) and the relay agent's start in the
 # desktop session (phase 62) are checked the way a clone meets them: after a
 # fresh boot and login, not in the session that wrote them.
-if [[ -z "$ONLY_PHASE" || "$ONLY_PHASE" == 45 || "$ONLY_PHASE" == 60 || "$ONLY_PHASE" == 62 || "$ONLY_PHASE" == 65 ]]; then
+if [[ -z "$ONLY_PHASE" || "$ONLY_PHASE" == 45 || "$ONLY_PHASE" == 59 || "$ONLY_PHASE" == 60 || "$ONLY_PHASE" == 61 || "$ONLY_PHASE" == 62 || "$ONLY_PHASE" == 65 ]]; then
   vssh "$IP" 'sudo reboot' || true
   sleep 20
   IP=$(wait_ip "$WORK_VM") || die "no IP after capture configuration reboot"

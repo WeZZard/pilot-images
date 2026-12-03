@@ -2,6 +2,35 @@
 
 Owner decisions that shape the images in this repo. Newest first.
 
+## 2026-12-03 — AutoRefineMacRecorder v0.2.0 is pinned and installed in phase 59
+
+- **[Agent, taken under the standing default]:** `AutoRefineMacRecorder` v0.2.0 (`com.wezzard-design.auto-refine.mac.recorder`) is pinned by archive and Mach-O arm64 executable SHA-256 in identical `images/macos26/guest/auto-refine-mac-recorder.lock.json` and `images/macos27/guest/auto-refine-mac-recorder.lock.json` lockfiles, verified offline and online by `host/auto-refine-recorder-package.py`, and updated by `host/update-software.py`.
+- **[Agent, taken under the standing default]:** identical phase 59 scripts (`images/macos26/guest/59-auto-refine-mac-recorder-install.zsh` and `images/macos27/guest/59-auto-refine-mac-recorder-install.zsh`) verify the staged archive and executable hashes, clear quarantine, check `codesign` and `spctl`, remove any legacy `/Applications/AutoRefineMacRecorder.app`, and atomically install `AutoRefineMacRecorder.app` and `package.json` into `$HOME/Library/Application Support/AutoRefine/` before phase 61 grants Screen Recording; `host/build-base.zsh` stages the package and reboots after phase 59.
+- **[Agent, taken under the standing default]:** `images/macos26/checks/acceptance.zsh` and `images/macos27/checks/acceptance.zsh` verify the installed bundle, signature, lock/package parity, `--check-permission` (`1`), and `--smoke-frame` (`"ok": true`) non-interactively on VMs.
+
+## 2026-12-02 — What the recorder's grant actually pins and reports
+
+- **[Agent] Finding (2026-12-02, live on `pilot-macos27-work`):** the bundle's designated requirement is `identifier "com.wezzard-design.auto-refine.mac.recorder" and anchor apple generic and certificate leaf[subject.OU] = "3R2L6323L4"`, so a rebuild signed by the same team under the same bundle id inherits the grant; only an unsigned or differently signed bundle does not. The earlier entry's "a replaced bundle does not inherit the grant" was wrong, and phase 61's comment now says so.
+- **[Agent] Finding (2026-12-02, live on `pilot-macos27-work`):** `strings` on the recorder's executable carries `system_consent_modal_present`, and not `direct_capture_consent_required`; the latter is cua-driver's own error code. The recorder reports the missing once-per-app approval as `system_consent_modal_present` (doctor exit 15), which is the state the pre-recorded replayd approval removes, and phase 61's comment now says so.
+
+## 2026-12-02 — The recorder's bundle sits one directory deeper
+
+- **[Agent] Finding (2026-12-02, live on `pilot-macos27-work`):** the installed bundle is `$HOME/Library/Application Support/AutoRefine/AutoRefineMacRecorder.app`, bundle id `com.wezzard-design.auto-refine.mac.recorder`, team `3R2L6323L4`, signed with a designated requirement; the earlier `$HOME/Library/Application Support/AutoRefineMacRecorder.app` in the 2026-12-02 entry below was wrong, so phase 61 now names the `AutoRefine/` path.
+- **[Agent] Default applied:** `host/build-base.zsh` reboots before acceptance for a single-phase run of 61 as well, so the grant is checked the way a clone meets it after a fresh login.
+- **[Agent] Default applied:** the phase is mode 0755 like the other guest scripts, and the stray `.60-auto-refine-mac-recorder.zsh.swp` was deleted so it cannot be staged into `/tmp/payload/guest`.
+- **[Agent] Verified (2026-12-02, live on `pilot-macos27-work`):** phase 61 exited 0; the user TCC store holds one `kTCCServiceScreenCapture` row for the bundle id with `auth_value` 2 and the 184-byte designated requirement, and `ScreenCaptureApprovals.plist` holds the bundle id and `file:///Users/station/Library/Application%20Support/AutoRefine/AutoRefineMacRecorder.app/` with `kScreenCaptureApprovalLastAlerted` at 3024-01-01.
+
+## 2026-12-02 — AutoRefineMacRecorder gets Screen Recording by phase 61
+
+- **[User] Decision:** `images/macos27/guest/60-auto-refine-mac-recorder.zsh`, copied from `60-cua-driver.zsh`, applies the same permission strategy to `$HOME/Library/Application Support/AutoRefineMacRecorder.app`.
+- **[User] Decision:** the recorder phase is phase 61, not phase 60, so the cua-driver phase still runs: `build-base.zsh` runs only one script per phase number, and `60-auto-refine-mac-recorder.zsh` sorts before `60-cua-driver.zsh`.
+- **[User] Decision:** the recorder gets Screen Recording only; Accessibility, Microphone and Full Disk Access stay ungranted.
+- **[User] Decision:** the phase requires the installed bundle and fails when it is absent; installing the bundle is a later step.
+- **[User] Decision:** the recorder gets no LaunchAgent, because a GUI app launched by the user is its own TCC responsible process.
+- **[Agent] Default applied:** the row goes into the user TCC store found by `user_tcc_db`, where a GUI app's decisions live on macOS 27, and it is pinned to the bundle's designated requirement so a replaced bundle does not inherit the grant.
+- **[Agent] Default applied:** the phase pre-records replayd's screen-capture approval for the bundle id and the bundle's file URL, as phase 60 does for cua-driver, so capture does not refuse with `direct_capture_consent_required`.
+- **[Agent] Default applied:** the phase proves its work by reading the row back from the store instead of calling an app CLI, which the recorder does not ship.
+
 ## 2026-11-01 — macos15 line retired
 
 - **[User] Decision:** delete `images/macos15`. No supported product targets

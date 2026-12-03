@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "os": "macos",
     "architecture": "arm64",
-    "collectedAt": "2026-11-12T15:51:01.726779Z",
+    "collectedAt": "2026-12-03T09:01:17.392077Z",
     "sources": [
       {
         "id": "bundles",
@@ -1040,7 +1040,7 @@
         "id": "npm:@earendil-works/pi-coding-agent",
         "name": "@earendil-works/pi-coding-agent",
         "aliases": [],
-        "version": "1.5.0"
+        "version": "1.7.0"
       },
       {
         "id": "npm:@getpochi/cli",
@@ -1196,8 +1196,8 @@
   },
   "provenance": {
     "extractionMode": "work",
-    "evidenceId": "macos27-h2Q0zCla",
-    "rawSha256": "8fb30127db45ce066180741b1d1a749cfccf9800baa4c7bf6f25c53298eee7ba",
+    "evidenceId": "macos27-1tROrtGs",
+    "rawSha256": "8aa0e9bd089203da7413bcc1672113daacdc14dde7ce3939581ee58480815209",
     "collectorSha256": "54497d48f69d6b12f653a3a6efbbe87310345329edd17d0894570f243fec4e40",
     "aliasesSha256": "fb88e6b824c4d17578f498a265333f56a580d974c8f07a547d715a2744cdbed5"
   }

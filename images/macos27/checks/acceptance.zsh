@@ -341,6 +341,73 @@ else
   bad "playwright chromium smoke failed"
 fi
 
+# --- AutoRefineMacRecorder (phases 59 and 61; VM image only, metal runs phases 00-60) ---
+if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == 1 ]]; then
+  _ar_lock=""
+  for _c in "${0:A:h}/../guest/auto-refine-mac-recorder.lock.json" /tmp/payload/guest/auto-refine-mac-recorder.lock.json /tmp/payload/images/macos27/guest/auto-refine-mac-recorder.lock.json; do
+    if [[ -f "$_c" ]]; then _ar_lock="$_c"; break; fi
+  done
+  _ar_dir="$HOME/Library/Application Support/AutoRefine"
+  _ar_app="$_ar_dir/AutoRefineMacRecorder.app"
+  _ar_pkg="$_ar_dir/package.json"
+  if [[ -d "$_ar_app" ]]; then
+    ok "AutoRefineMacRecorder.app present at $_ar_app"
+    if xattr -r "$_ar_app" 2>/dev/null | grep -q com.apple.quarantine; then
+      bad "quarantine xattr present on $_ar_app"
+    else
+      ok "no quarantine xattr on AutoRefineMacRecorder.app"
+    fi
+    if codesign --verify --deep --strict -R='identifier "com.wezzard-design.auto-refine.mac.recorder" and anchor apple generic' "$_ar_app" >/dev/null 2>&1; then
+      ok "AutoRefineMacRecorder.app codesign verified"
+    else
+      bad "AutoRefineMacRecorder.app failed codesign verification"
+    fi
+    if [[ -n "$_ar_lock" ]]; then
+      if /usr/bin/python3 -I - "$_ar_lock" "$_ar_app" "$_ar_pkg" <<'PY'; then
+import hashlib, json, pathlib, plistlib, sys
+lock = json.loads(pathlib.Path(sys.argv[1]).read_text())
+app = pathlib.Path(sys.argv[2])
+pkg_path = pathlib.Path(sys.argv[3])
+info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+if info.get("CFBundleIdentifier") != lock["bundleId"]:
+    raise SystemExit(1)
+exe_sha = hashlib.sha256((app / "Contents/MacOS/AutoRefineMacRecorder").read_bytes()).hexdigest()
+pin = lock["platforms"]["darwin-arm64"]
+if exe_sha != pin["executableSha256"]:
+    raise SystemExit(1)
+pkg = json.loads(pkg_path.read_text())
+if (pkg.get("version") != lock["version"]
+        or pkg.get("bundleId") != lock["bundleId"]
+        or pkg.get("sha256") != pin["sha256"]
+        or pkg.get("executableSha256") != pin["executableSha256"]):
+    raise SystemExit(1)
+PY
+        ok "AutoRefineMacRecorder matches pinned lock and package.json"
+      else
+        bad "AutoRefineMacRecorder does not match pinned lock or package.json"
+      fi
+    else
+      bad "auto-refine-mac-recorder.lock.json not staged"
+    fi
+    _ar_perm=$(mktemp -t ar-perm.XXXXXX)
+    _ar_smoke=$(mktemp -t ar-smoke.XXXXXX)
+    rm -f "$_ar_perm" "$_ar_smoke"
+    if open -n -g -W "$_ar_app" --args --check-permission "$_ar_perm" >/dev/null 2>&1 && [[ "$(cat "$_ar_perm" 2>/dev/null | tr -d '[:space:]')" == "1" ]]; then
+      ok "AutoRefineMacRecorder TCC Screen Recording granted"
+    else
+      bad "AutoRefineMacRecorder TCC Screen Recording not granted"
+    fi
+    if open -n -g -W "$_ar_app" --args --smoke-frame "$_ar_smoke" --timeout-sec 2.50 >/dev/null 2>&1 && /usr/bin/python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("ok") is True else 1)' "$_ar_smoke" 2>/dev/null; then
+      ok "AutoRefineMacRecorder ScreenCaptureKit smoke frame (no consent modal)"
+    else
+      bad "AutoRefineMacRecorder ScreenCaptureKit smoke frame failed (consent modal or capture error)"
+    fi
+    rm -f "$_ar_perm" "$_ar_smoke"
+  else
+    bad "AutoRefineMacRecorder.app missing at $_ar_app"
+  fi
+fi
+
 print --
 print -- "Manual doctrine checks before promoting (wall-clock, cannot be scripted):"
 print -- "  - reboot -> lands in unlocked desktop without password"

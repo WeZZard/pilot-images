@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "repository": "WeZZard/auto-refine",
+ "version": "0.2.0",
+ "bundleId": "com.wezzard-design.auto-refine.mac.recorder",
+ "platforms": {
+  "darwin-arm64": {
+   "url": "https://github.com/WeZZard/auto-refine/releases/download/v0.2.0/AutoRefineMacRecorder-macos-arm64.zip",
+   "sha256": "ba360d0107db3730a9ba26bd46c6c81bbe831ae6e4f096f82375bad70076a055",
+   "executableSha256": "61d4812f23f216303c019fa8783fa215e0602877b9bf18a8bbdba558205926a0"
+  }
+ }
+}

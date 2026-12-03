@@ -1,0 +1,4 @@
+# Project intents (draft for owner review)
+
+- The macOS image lines let products be tested end to end on the versions their customers run. See the 2026-10-18 macOS 15 and macOS 27 decision.
+- Both macOS image lines (`macos26` and `macos27`) must carry the pinned `AutoRefineMacRecorder.app` installed at `$HOME/Library/Application Support/AutoRefine/AutoRefineMacRecorder.app` (phase 59) with Screen Recording already granted (phase 61) and verified in acceptance, so a clone records without a human consent pass. The owner's words: “make images/macos27/guest/60-auto-refine-mac-recorder.zsh to modify `$HOME/Library/Applications Support/AutoRefineMacRecorder.app`'s configuration”, refined to `$HOME/Library/Application Support/AutoRefine/AutoRefineMacRecorder.app`, to Screen Recording only, and to both `macos26` and `macos27`.

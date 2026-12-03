@@ -74,6 +74,7 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = pathlib.Path(__file__).resolve().parents[1]
 LOCK_NAME = 'guest/coding-agents.lock.json'
 RELAY_LOCK_NAME = 'guest/relay-agent.lock.json'
+RECORDER_LOCK_NAME = 'guest/auto-refine-mac-recorder.lock.json'
 CACHE = pathlib.Path(os.environ.get('XDG_CACHE_HOME', pathlib.Path.home() / '.cache')) / 'pilot-images/downloads'
 UA = {'User-Agent': 'pilot-images-update-software'}
 
@@ -597,6 +598,82 @@ def update_relay_agent(apply_changes, releases_of=None, version=None):
     return [('all lines', name, have or 'unpinned', version, 'update')]
 
 
+# --- the AutoRefineMacRecorder lock --------------------------------------------------
+
+def recorder_package():
+    spec = importlib.util.spec_from_file_location('auto_refine_recorder_package', REPO / 'host/auto-refine-recorder-package.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def recorder_release(releases, version=None):
+    """(version, asset, SHA256SUMS asset or None) of the newest published release
+    that carries AutoRefineMacRecorder-macos-arm64.zip, or (None, None, None)."""
+    asset_name = 'AutoRefineMacRecorder-macos-arm64.zip'
+    if version is None:
+        chosen = (r for r in releases if not r['draft'] and not r['prerelease'] and re.fullmatch(r'v\d+\.\d+\.\d+', r['tag_name']))
+    else:
+        chosen = (r for r in releases if not r['draft'] and r['tag_name'] == 'v' + version)
+    published = sorted(chosen, key=lambda r: r['published_at'] or '', reverse=True)
+    for release in published:
+        ver = bare(release['tag_name'])
+        assets = {a['name']: a for a in release['assets']}
+        if asset_name in assets:
+            return ver, assets[asset_name], assets.get('SHA256SUMS')
+    return None, None, None
+
+
+def recorder_pins(lock, version, asset, sums=None, fetch=None, package=None):
+    """The lock moved to `version`: the archive downloaded, hashed, matched and read."""
+    package = package or recorder_package()
+    fetch = fetch or download
+    listed = {}
+    for line in (sums or '').splitlines():
+        if len(line.split()) == 2:
+            digest, name = line.split()
+            listed[name.lstrip('*')] = digest
+    url = package.release_url(lock['repository'], version, 'darwin-arm64')
+    if asset['browser_download_url'] != url:
+        raise SystemExit('AutoRefineMacRecorder: the release asset is at %s, not %s' % (asset['browser_download_url'], url))
+    path = fetch(url)
+    digest = sha256_of(path)
+    for source, expected in (('asset digest', (asset.get('digest') or '').removeprefix('sha256:')), ('SHA256SUMS', listed.get(asset['name'], ''))):
+        if expected and expected != digest:
+            raise SystemExit('AutoRefineMacRecorder: %s hashes to %s, the %s says %s' % (url, digest, source, expected))
+    executable = package.inspect_archive(pathlib.Path(path).read_bytes(), 'darwin-arm64', bundle_id=lock['bundleId'])
+    platforms = {'darwin-arm64': {'url': url, 'sha256': digest, 'executableSha256': executable}}
+    return dict(lock, version=version, platforms=platforms)
+
+
+def update_auto_refine_recorder(apply_changes, releases_of=None, version=None):
+    """Move the AutoRefineMacRecorder lock on every macOS line to the newest release, or to `version` when named."""
+    paths = sorted((REPO / 'images').glob('*/' + RECORDER_LOCK_NAME))
+    if not paths:
+        return []
+    package = recorder_package()
+    lock = package.read_lock(paths[0])
+    name, have = 'AutoRefineMacRecorder (%s)' % lock['repository'], lock['version']
+    try:
+        releases = (releases_of or (lambda repository: gh('repos/%s/releases?per_page=100' % repository)))(lock['repository'])
+        wanted = version
+        version, asset, sums = recorder_release(releases, wanted)
+        if version is None and wanted is not None:
+            raise SystemExit('no published release v%s carries AutoRefineMacRecorder-macos-arm64.zip' % wanted)
+        if version is None:
+            return [('macos lines', name, have, '', 'no feed: no release carries AutoRefineMacRecorder-macos-arm64.zip yet')]
+        if version == have if wanted else relay_key(version) <= relay_key(have):
+            return [('macos lines', name, have, version, 'current')]
+        if apply_changes:
+            text = pathlib.Path(download(sums['browser_download_url'])).read_text() if sums else ''
+            moved = json.dumps(recorder_pins(lock, version, asset, text, package=package), indent=1) + '\n'
+            for path in paths:
+                path.write_text(moved)
+    except (Exception, SystemExit) as error:
+        return [('macos lines', name, have, '', 'error: %s' % error)]
+    return [('macos lines', name, have, version, 'update')]
+
+
 # --- line pins -----------------------------------------------------------------------
 
 def conf_value(text, key):
@@ -736,6 +813,7 @@ def main(argv):
         agent_rows, probes = update_lock(apply_changes)
         rows += agent_rows
         rows += update_relay_agent(apply_changes)
+        rows += update_auto_refine_recorder(apply_changes)
     width = [max(len(str(r[i])) for r in rows) for i in range(4)]
     for row in rows:
         print('  '.join(str(c).ljust(w) for c, w in zip(row, width)) + '  ' + row[4])
