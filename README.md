@@ -177,6 +177,10 @@ host/promote-base.zsh macos27                    # after the manual doctrine che
   so `<host>` needs no GitHub access. The copied base is then associated with the inventory
   its source base was accepted with (`host/inventory.py adopt`), so
   machine-service on `<host>` lists the same images and applications.
+- Use `python3 host/cluster-sync.py status --hosts <host1,host2>` to check
+  replication parity and stale drift alerts across cluster workers, and
+  `python3 host/cluster-sync.py warmup --hosts <host1,host2>` to sync only
+  lagging or missing hosts before routing relay leases.
 
 ## Images
 

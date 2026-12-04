@@ -2,6 +2,10 @@
 
 Owner decisions that shape the images in this repo. Newest first.
 
+## 2026-12-03 — Multi-host cluster sync monitoring and warmup coordinator
+
+- **[Agent, taken under the standing default]:** Added `host/cluster-sync.py` (`status` and `warmup` subcommands) to audit base image replication across registered cluster hosts (`synced`, `lagging`, `missing`, `unreachable`), flag lagging hosts past `--stale-hours`, report eligible lease hosts, and warm up out-of-sync hosts via `host/sync-images.zsh` (`--dry-run` and `--force` supported).
+
 ## 2026-12-03 — AutoRefineMacRecorder v0.2.0 is pinned and installed in phase 59
 
 - **[Agent, taken under the standing default]:** `AutoRefineMacRecorder` v0.2.0 (`com.wezzard-design.auto-refine.mac.recorder`) is pinned by archive and Mach-O arm64 executable SHA-256 in identical `images/macos26/guest/auto-refine-mac-recorder.lock.json` and `images/macos27/guest/auto-refine-mac-recorder.lock.json` lockfiles, verified offline and online by `host/auto-refine-recorder-package.py`, and updated by `host/update-software.py`.
