@@ -88,6 +88,23 @@ def wait_for_native_x11(check=capture_context_ready, clock=time.monotonic, pause
         pause(min(1, remaining))
 
 
+def desktop_state(path):
+    """Captures the display to `path` through `cua-driver call get_desktop_state` and returns its JSON.
+
+    cua-driver 0.73 prints a call's JSON by default and refuses `--json`; older releases print it
+    by default too, so the call is made without the flag and repeated with it only when the first
+    answer is not JSON.
+    """
+    arguments = json.dumps({'screenshot_out_file': path})
+    for flags in ([], ['--json']):
+        output = subprocess.run(['cua-driver', 'call', 'get_desktop_state', *flags, arguments], capture_output=True, text=True, timeout=40).stdout
+        try:
+            return json.loads(output)
+        except ValueError:
+            continue
+    raise RuntimeError('cua-driver get_desktop_state returned no JSON')
+
+
 def main():
     if sys.platform == 'darwin':
         permissions = json.loads(subprocess.check_output(['cua-driver', 'permissions', 'status', '--json'], timeout=10))
@@ -101,7 +118,7 @@ def main():
         wait_for_native_x11()
     with tempfile.TemporaryDirectory(prefix='pilot-capture-') as directory:
         output = Path(directory) / 'desktop.png'
-        result = json.loads(subprocess.check_output(['cua-driver', 'call', 'get_desktop_state', '--json', json.dumps({'screenshot_out_file': str(output)})], timeout=40))
+        result = desktop_state(str(output))
         # The driver reports the canonical path: /var and /tmp come back under /private on macOS.
         reported = result.get('screenshot_file_path')
         if not reported or Path(reported).resolve() != output.resolve() or output.is_symlink() or output.stat().st_size > 64 * 1024 * 1024:

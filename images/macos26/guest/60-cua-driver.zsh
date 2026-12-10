@@ -16,10 +16,16 @@ if [[ ! -f /tmp/payload/CuaDriver.app.tgz ]]; then
   exit 1
 fi
 
-if [[ ! -d /Applications/CuaDriver.app ]]; then
-  glog "installing CuaDriver.app"
-  sudo tar -C /Applications -xzf /tmp/payload/CuaDriver.app.tgz
+STAGE=$(mktemp -d /tmp/cua-driver-app.XXXXXX)
+sudo tar -C "$STAGE" -xzf /tmp/payload/CuaDriver.app.tgz
+NEW_VERSION=$(defaults read "$STAGE/CuaDriver.app/Contents/Info" CFBundleShortVersionString)
+OLD_VERSION=$(defaults read /Applications/CuaDriver.app/Contents/Info CFBundleShortVersionString 2>/dev/null || true)
+if [[ "$OLD_VERSION" != "$NEW_VERSION" ]]; then
+  glog "installing CuaDriver.app $NEW_VERSION (installed: ${OLD_VERSION:-none})"
+  sudo rm -rf /Applications/CuaDriver.app
+  sudo mv "$STAGE/CuaDriver.app" /Applications/CuaDriver.app
 fi
+sudo rm -rf "$STAGE"
 rm -f /tmp/payload/CuaDriver.app.tgz
 mkdir -p ~/.local/bin
 ln -sf /Applications/CuaDriver.app/Contents/MacOS/cua-driver ~/.local/bin/cua-driver
