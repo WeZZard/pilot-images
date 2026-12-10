@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "os": "macos",
     "architecture": "arm64",
-    "collectedAt": "2026-12-04T08:00:16.593258Z",
+    "collectedAt": "2026-12-10T20:35:17.803259Z",
     "sources": [
       {
         "id": "bundles",
@@ -996,7 +996,7 @@
         "id": "bundle:com.trycua.driver",
         "name": "Cua Driver",
         "aliases": [],
-        "version": "0.12.6"
+        "version": "0.73.7"
       },
       {
         "id": "bundle:com.unity3d.UnityEditor5.x",
@@ -1208,8 +1208,8 @@
   },
   "provenance": {
     "extractionMode": "work",
-    "evidenceId": "macos26-R1YHQWzk",
-    "rawSha256": "0efda31d53d3769568e426a0c7165bc8e12510e1cf660c63a924ee9950bb8ee3",
+    "evidenceId": "macos26-JSQk5MOJ",
+    "rawSha256": "3ff118ac72f4bc176f0424b01c82e1a19e37ef0e0c6d074c2ba83532417a8cc3",
     "collectorSha256": "54497d48f69d6b12f653a3a6efbbe87310345329edd17d0894570f243fec4e40",
     "aliasesSha256": "fb88e6b824c4d17578f498a265333f56a580d974c8f07a547d715a2744cdbed5"
   }
